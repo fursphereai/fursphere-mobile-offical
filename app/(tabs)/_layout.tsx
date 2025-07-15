@@ -1,136 +1,142 @@
-import { router, Tabs } from 'expo-router';
+import { router, Stack, Tabs } from 'expo-router';
 import React from 'react';
-import { Platform, View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-
-import { HapticTab } from '@/components/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import TabBarBackground from '@/components/ui/TabBarBackground';
-import { Colors } from '@/constants/Colors';
+import { View, StyleSheet, Image } from 'react-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
 
   return (
+    // <Tabs
+    //   screenOptions={{
+    //     headerShown: false,
+    //     tabBarStyle: styles.tabBar,
+    //     tabBarActiveTintColor: '#5676CF',
+    //     tabBarInactiveTintColor: 'gray',
+    //     tabBarLabelStyle: styles.tabBarLabel,
+    //   }}>
+
+    //  <Tabs.Screen
+    //     name="pets"
+    //     options={{
+    //       title: 'Pets',
+    //       tabBarIcon: ({ focused }) => (
+    //         <Image
+    //           source={focused 
+    //             ? require('../../assets/navigation/my pet_selected.png')
+    //             : require('../../assets/navigation/my pet.png')
+    //           }
+    //           style={[
+    //             styles.tabIcon,
+    //             { 
+    //               tintColor: focused ? '#5676CF' : 'gray',
+    //               opacity: focused ? 1 : 0.6 
+    //             }
+    //           ]}
+    //         />
+    //       ),
+    //     }}
+    //   />
+    //   <Tabs.Screen
+    //     name="shop"
+    //     options={{
+    //       title: 'Shop',
+    //       tabBarIcon: ({ focused }) => (
+    //         <Image
+    //           source={focused 
+    //             ? require('../../assets/navigation/shop_selected.png')
+    //             : require('../../assets/navigation/shop.png')
+    //           }
+    //           style={[
+    //             styles.tabIcon,
+    //             { 
+    //               tintColor: focused ? '#5676CF' : 'gray',
+    //               opacity: focused ? 1 : 0.6 
+    //             }
+    //           ]}
+    //         />
+    //       ),
+    //     }}
+    //   />
+    //   <Tabs.Screen
+    //     name="aichat"
+    //     options={{
+    //       title: 'AI Chat',
+    //       tabBarLabel: '',
+    //       tabBarIcon: ({ focused }) => (
+    //         <View style={styles.middleIconContainer1}>
+    //           <View style={styles.middleIconContainer2}>
+    //             <Image
+    //               source={require('../../assets/icons/aichat.png')}
+    //               style={[styles.middleIcon, { tintColor: '#FFFFFF' }]}
+    //             />
+    //             <View style={styles.shadowMask} />
+    //           </View>
+    //         </View>
+    //       ),
+    //     }}
+    //     listeners={({ navigation }) => ({
+    //       tabPress: (e) => {
+    //         // Prevent default tab navigation
+    //         e.preventDefault();
+    //         // Open the modal route
+    //         router.push('/aichat/aichat');
+    //       },
+    //     })}
+    //   />
+    //   <Tabs.Screen
+    //     name="devices"
+    //     options={{
+    //       title: 'Devices',
+    //       tabBarIcon: ({ focused }) => (
+    //         <Image
+    //           source={focused 
+    //             ? require('../../assets/navigation/devices_selected.png')
+    //             : require('../../assets/navigation/devices.png')
+    //           }
+    //           style={[
+    //             styles.tabIcon,
+    //             { 
+    //               tintColor: focused ? '#5676CF' : 'gray',
+    //               opacity: focused ? 1 : 0.6 
+    //             }
+    //           ]}
+    //         />
+    //       ),
+    //     }}
+    //   />
+    //   <Tabs.Screen
+    //     name="index"
+    //     options={{
+    //       title: 'Home',
+    //       tabBarIcon: ({ focused }) => (
+    //         <Image
+    //           source={focused 
+    //             ? require('../../assets/navigation/home_selected.png')
+    //             : require('../../assets/navigation/home.png')
+    //           }
+    //           style={[
+    //             styles.tabIcon,
+    //             { 
+    //               tintColor: focused ? '#5676CF' : 'gray',
+    //               opacity: focused ? 1 : 0.6 
+    //             }
+    //           ]}
+    //         />
+    //       ),
+    //     }}
+    //   />
+    // </Tabs>
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: '#5676CF',
-        tabBarInactiveTintColor: 'gray',
-        tabBarLabelStyle: styles.tabBarLabel,
-      }}>
-
-     <Tabs.Screen
-        name="pets"
-        options={{
-          title: 'Pets',
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={focused 
-                ? require('../../assets/navigation/my pet_selected.png')
-                : require('../../assets/navigation/my pet.png')
-              }
-              style={[
-                styles.tabIcon,
-                { 
-                  tintColor: focused ? '#5676CF' : 'gray',
-                  opacity: focused ? 1 : 0.6 
-                }
-              ]}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="shop"
-        options={{
-          title: 'Shop',
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={focused 
-                ? require('../../assets/navigation/shop_selected.png')
-                : require('../../assets/navigation/shop.png')
-              }
-              style={[
-                styles.tabIcon,
-                { 
-                  tintColor: focused ? '#5676CF' : 'gray',
-                  opacity: focused ? 1 : 0.6 
-                }
-              ]}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="aichat"
-        options={{
-          title: 'AI Chat',
-          tabBarLabel: '',
-          tabBarIcon: ({ focused }) => (
-            <View style={styles.middleIconContainer1}>
-              <View style={styles.middleIconContainer2}>
-                <Image
-                  source={require('../../assets/icons/aichat.png')}
-                  style={[styles.middleIcon, { tintColor: '#FFFFFF' }]}
-                />
-                <View style={styles.shadowMask} />
-              </View>
-            </View>
-          ),
-        }}
-        listeners={({ navigation }) => ({
-          tabPress: (e) => {
-            // Prevent default tab navigation
-            e.preventDefault();
-            // Open the modal route
-            router.push('/aichat/aichat');
-          },
-        })}
-      />
-      <Tabs.Screen
-        name="devices"
-        options={{
-          title: 'Devices',
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={focused 
-                ? require('../../assets/navigation/devices_selected.png')
-                : require('../../assets/navigation/devices.png')
-              }
-              style={[
-                styles.tabIcon,
-                { 
-                  tintColor: focused ? '#5676CF' : 'gray',
-                  opacity: focused ? 1 : 0.6 
-                }
-              ]}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={focused 
-                ? require('../../assets/navigation/home_selected.png')
-                : require('../../assets/navigation/home.png')
-              }
-              style={[
-                styles.tabIcon,
-                { 
-                  tintColor: focused ? '#5676CF' : 'gray',
-                  opacity: focused ? 1 : 0.6 
-                }
-              ]}
-            />
-          ),
-        }}
-      />
+        tabBarStyle: { display: 'none' },
+        // ...other tab bar options
+      }}
+    >
+      {/* <Tabs.Screen name="pets" options={{ title: 'Pets' }} /> */}
+      {/* <Tabs.Screen name="shop" options={{ title: 'Shop' }} /> */}
+      {/* ...other tabs */}
     </Tabs>
   );
 }

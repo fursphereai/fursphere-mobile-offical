@@ -58,30 +58,69 @@ export default function AIChatScreen( ) {
   const [input, setInput] = useState('');
   const flatListRef = useRef<FlatList>(null);
 
-  const sendMessage = () => {
-    if (!input.trim()) return;
-    const newMessage = {
-      id: Date.now(),
-      text: input,
-      sender: "user",
-      createdAt: new Date(),
-    };
-    setMessages(prev => [...prev, newMessage]);
-    setInput('');
+  // const sendMessage = () => {
+  //   if (!input.trim()) return;
+  //   const newMessage = {
+  //     id: Date.now(),
+  //     text: input,
+  //     sender: "user",
+  //     createdAt: new Date(),
+  //   };
+  //   setMessages(prev => [...prev, newMessage]);
+  //   setInput('');
 
-    // Simulate bot reply
-    setTimeout(() => {
+  //   // Simulate bot reply
+  //   setTimeout(() => {
+  //     setMessages(prev => [
+  //       ...prev,
+  //       {
+  //         id: Date.now() + 1,
+  //         text: "This is a mock AI reply.",
+  //         sender: "bot",
+  //         createdAt: new Date(),
+  //       },
+  //     ]);
+  //     flatListRef.current?.scrollToEnd({ animated: true });
+  //   }, 800);
+  // };
+
+  const sendMessage = async (input: string) => {
+    // Add user message to local state
+    setMessages(prev => [...prev, { id: Date.now(), text: input, sender: "user", createdAt: new Date() }]);
+    console.log('messages', messages);
+    // Prepare messages for backend
+    const formattedMessages = messages.map(m => ({
+      role: m.sender === "user" ? "user" : "bot",
+      content: m.text,
+    }));
+    console.log('formattedMessages', formattedMessages);
+  
+    // Add the new user message
+    formattedMessages.push({ role: "user", content: input });
+  
+    // Use a unique userId (from auth, or fallback to device id)
+    // const userId = user?.id || "demo-user";
+    // console.log('userId', userId);
+  
+    const userId = "demo-user";
+    // Call your backend
+    try {
+      const res = await fetch('http://localhost:3001/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: formattedMessages, userId }),
+      });
+      console.log('res', res);
+      const data = await res.json();
       setMessages(prev => [
         ...prev,
-        {
-          id: Date.now() + 1,
-          text: "This is a mock AI reply.",
-          sender: "bot",
-          createdAt: new Date(),
-        },
+        { id: Date.now() + 1, text: data.reply, sender: "bot", createdAt: new Date() }
       ]);
-      flatListRef.current?.scrollToEnd({ animated: true });
-    }, 800);
+    } catch (error) {
+      console.error('Error sending message:', error);
+    }
+  
+   
   };
 
   const renderItem = ({ item }: { item: any }) => (
@@ -99,10 +138,8 @@ export default function AIChatScreen( ) {
   return (
   <View style={styles.chatContainer}>
     {/* header */}
-    <ImageBackground
-      source={require('../../assets/aichat/header.png')}
+    <View 
       style={styles.headerContainer}
-      imageStyle={styles.backgroundImage}
     >
       <TouchableOpacity
         style={styles.backButton}
@@ -125,7 +162,7 @@ export default function AIChatScreen( ) {
             source={{ uri: pet.photo }}
             style={styles.petImage}
        />
-    </ImageBackground>
+    </View>
 
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: '#FAF9F6' }}
@@ -150,12 +187,12 @@ export default function AIChatScreen( ) {
               value={input}
               onChangeText={setInput}
               placeholder="Type a message..."
-              onSubmitEditing={sendMessage}
+              onSubmitEditing={() => sendMessage(input)}
               returnKeyType="send"
             />
-            <TouchableOpacity style={styles.sendButton} onPress={sendMessage}>
+            {/* <TouchableOpacity style={styles.sendButton} onPress={sendMessage}>
               <Text style={{ color: 'white', fontWeight: 'bold' }}>Send</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
         </View>
  
@@ -168,33 +205,28 @@ const styles = StyleSheet.create({
 
   headerContainer: {
     width: '100%',
-    height: 80,
+    height: 150,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
     paddingHorizontal: 15,
     paddingTop: 10,
+    backgroundColor: '#FFFFFF',
   },
   petImage: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
+    width: 80,
+    height: 80,
+    borderWidth: 3,
+    borderRadius: 40,
+    borderColor: '#4B367B',
     position: 'absolute',
-    left: 130,
-    top: -60,
-  },
-  backgroundImage: {
-    width: 460,
-    height: 200,
-    position: 'absolute',
-    left: -20,
-    top: -110,
-    resizeMode: 'cover',
+    left: 290,
+    top: 60,
   },
   backButton: {
     position: 'absolute',
     left: 20,
-    top: 10,
+    top: 100,
   },
   icon: {
     height: 25,
@@ -205,39 +237,42 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#715A44',
     position: 'absolute',
-    left: 60,
-    top: 10,
+    alignSelf: 'center',
+    top: 100,
   },
   chatContainer: {
     flex: 1,
     backgroundColor: '#FAF9F6',
-    marginTop: 100,
-    marginBottom: 30,
+    marginTop: 0,
+    marginBottom: 0,
     width: '100%',      
-    height: '70%',     
+    height: '100%',     
     alignSelf: 'center' 
   },
   chatList: {
     flex: 1,
-    backgroundColor: '#FAF9F6',
+    borderTopWidth: 1,
+    borderColor: '#C9C9C9',
     marginTop: 0,
-    marginBottom: 100,
+    marginBottom: 80,
     width: '100%',      
     height: '100%',     
-    alignSelf: 'center' 
+    alignSelf: 'center',
   },
   messageContainer: {
     maxWidth: '75%',
     marginVertical: 6,
     padding: 12,
     borderRadius: 16,
+  
   },
   userMessage: {
     backgroundColor: '#778FD7',
     alignSelf: 'flex-end',
+
   },
   botMessage: {
-    backgroundColor: '#E6E6E6',
+    backgroundColor: '#FFFFFF',
     alignSelf: 'flex-start',
   },
   messageText: {
@@ -248,22 +283,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderColor: '#eee',
     position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
+    width: '100%',
+    height: 120,
   },
   input: {
     flex: 1,
     backgroundColor: '#F0F0F0',
-    borderRadius: 20,
+    borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 10,
     fontSize: 16,
-    marginRight: 8,
+    height: 50,
+    marginTop: -40,
+    marginRight: 10,
+    marginLeft: 10,
+    borderWidth: 1,
+    borderColor: '#B1B0AE',
   },
   sendButton: {
     backgroundColor: '#5676CF',

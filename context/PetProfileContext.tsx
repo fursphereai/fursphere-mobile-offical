@@ -13,6 +13,8 @@ export interface PetProfile {
   weight: string;
   birthday: string;
   arrivetime: string;
+  locked: boolean;
+  relationship: string;
   // Add other fields as needed
 }
 
@@ -22,6 +24,8 @@ interface PetProfileContextType {
   setPetProfile: (pets: PetProfile[]) => void;
   addPetProfile: (pet: PetProfile) => void;
   resetPetProfile: () => void;
+  updatePetProfile: (updatedPet: PetProfile) => void;
+  removePetProfile: (id: string) => void;
 }
 
 // Create the context
@@ -40,6 +44,8 @@ const testPet: PetProfile = {
     weight: '10kg',
     birthday: '2020-01-01',
     arrivetime: '2020-01-01',
+    locked: false,
+    relationship: 'friend',
   };
 
   const testPet2: PetProfile = {
@@ -54,6 +60,8 @@ const testPet: PetProfile = {
     weight: '5kg',
     birthday: '2020-01-01',
     arrivetime: '2020-01-01',
+    locked: true,
+    relationship: 'friend',
   };
 
 // Provider component
@@ -62,9 +70,21 @@ export const PetProfileProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const addPetProfile = (pet: PetProfile) => setPetProfile((prev) => [...prev, pet]);
   const resetPetProfile = () => setPetProfile([]);
+  const updatePetProfile = (updatedPet: PetProfile) => {
+    setPetProfile(prev =>
+      prev.map(pet =>
+        pet.id === updatedPet.id
+          ? { ...pet, ...updatedPet }
+          : pet
+      )
+    );
+  };
+  const removePetProfile = (id: string) => {
+    setPetProfile(prev => prev.filter(pet => pet.id !== id));
+  };
 
   return (
-    <PetProfileContext.Provider value={{ petProfile, setPetProfile, addPetProfile, resetPetProfile }}>
+    <PetProfileContext.Provider value={{ petProfile, setPetProfile, addPetProfile, resetPetProfile, updatePetProfile, removePetProfile }}>
       {children}
     </PetProfileContext.Provider>
   );
