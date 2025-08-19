@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useForm } from 'react-hook-form';
-import * as ImagePicker from 'expo-image-picker';
+// import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { usePetProfile } from '../../context/PetProfileContext';
+import { supabase } from '../utils/supabaseClient';
+import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system';
 
 export default function Step1() {
   const router = useRouter();
@@ -16,26 +19,94 @@ export default function Step1() {
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
 
   const colors = ['#FFC0CB', '#FFFFE0', '#FFB6C1', '#90EE90', '#ADD8E6', '#E0FFFF', '#F0E68C', '#D3D3D3'];
+  const [uploading, setUploading] = useState(false);
 
+  const formData = JSON.stringify({
+    photo: photo || '',
+  });
+  console.log('测试formData', formData);
+  
   // upload photo
-  const handleChoosePhoto = async () => {
+//   const handleChoosePhoto = async () => {
+//     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+//     if (status !== 'granted') {
+//       alert('Sorry, we need camera roll permissions to make this work!');
+//       return;
+//     }
+
+//     let result = await ImagePicker.launchImageLibraryAsync({
+//       mediaTypes: ImagePicker.MediaTypeOptions.Images,
+//       allowsEditing: false,
+//       aspect: [4, 3],
+//       quality: 0.7,
+//       base64: true, 
+//     });
+   
+//     if (!result.canceled && result.assets && result.assets.length > 0) {
+//       setPhoto(result.assets[0].uri);
+//       setPhotoResult(result);
+//     }
+//   };
+
+const handleChoosePhoto = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      alert('Sorry, we need camera roll permissions to make this work!');
+      alert('Sorry, we need camera roll permissions!');
       return;
     }
-
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: false,
-      aspect: [4, 3],
+  
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
       quality: 0.7,
-      base64: true, 
     });
-   
+  
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      setPhoto(result.assets[0].uri);
-      setPhotoResult(result);
+      const asset = result.assets[0];
+      const uri = asset.uri;
+      console.log('测试uri', uri);
+
+
+      const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+      const contentType = asset.mimeType || 'image/jpeg';
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.jpg`;
+      try {
+        // THIS is the correct way in Expo/React Native:
+        // const response = await fetch(uri);
+        // const blob = await response.blob();
+        // console.log('Blob size:', blob.size);
+  
+        // Upload to Supabase Storage
+        const { data, error } = await supabase.storage
+        .from('pet-photos')
+        .upload(fileName, `data:${contentType};base64,${base64}`, {
+          contentType,
+          upsert: false,
+        });
+
+        console.log('测试data', data);
+  
+        if (error) {
+          alert('Upload failed: ' + error.message);
+          return;
+        }
+  
+        // Get public URL
+        const { data: publicUrlData } = supabase
+          .storage
+          .from('pet-photos')
+          .getPublicUrl(fileName);
+        console.log('测试publicUrlData', publicUrlData);
+  
+        if (publicUrlData?.publicUrl) {
+          setPhoto(publicUrlData.publicUrl);
+        } else {
+          alert('Could not get public URL');
+        }
+      } catch (e) {
+        alert('Failed to process image: ' + e.message);
+      }
     }
   };
 
@@ -46,20 +117,21 @@ export default function Step1() {
   const onSubmit = () => {
     // Save the form data to context or pass to next step
     // You can use addPetProfile or setPetProfile depending on your context logic
-    addPetProfile({
-      id: Date.now().toString(),
-      name: '', // Will be filled in next steps
-      photo: photo || '',
-      color: selectedColor || '',
-      species: '',
-      breed: '',
-      gender: '',
-      spayed: '',
-      weight: '',
-      birthday: '',
-      arrivetime: '',
+    // addPetProfile({
+    //   id: '1',
+    //   name: '', // Will be filled in next steps
+    //   photo: photo || '',
+    //   species: '',
+    //   breed: '',
+    //   gender: '',
+   
+    // });
+    router.push({
+      pathname: '/pet-form/step2',
+      params: {
+        formData: formData
+      }
     });
-    router.push('/pet-form/step2');
   };
 
   return (

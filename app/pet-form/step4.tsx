@@ -5,21 +5,27 @@ import { Ionicons } from '@expo/vector-icons';
 import RNPickerSelect from 'react-native-picker-select';
 import FontAwesomeIcon from 'react-native-vector-icons/FontAwesome';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useRouter } from 'expo-router';
-import { usePetProfile } from '../../context/PetProfileContext';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import {  usePetProfile} from '../../context/PetProfileContext';
+import { supabase } from '../utils/supabaseClient';
+
 // import { userContext } from '../../userauth';
 
 const { width } = Dimensions.get('window');
 
 export default function Step4() {
   const router = useRouter();
-  const { updatePetProfile } = usePetProfile();
+  const { addPetProfile, petProfile } = usePetProfile();
+
   const { control, handleSubmit } = useForm();
 
   const [arrivetime, setArrivetime] = useState(new Date());
   const [birthday, setBirthday] = useState(new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [showArrivePicker, setShowArrivePicker] = useState(false);
+
+  const { formData } = useLocalSearchParams();
+  const parsedFormData = formData ? JSON.parse(formData as string) : {};
 
   // If you need userId, you can get it like this:
   // const { userId } = useContext(userContext);
@@ -35,8 +41,33 @@ export default function Step4() {
 
   const onSubmit = () => {
     // updatePetProfile({ birthday, arrivetime });
-    router.replace('/(tabs)/pets'); // or your main app route
-  };
+    const updatedFormData = { ...parsedFormData, age: 2025 - birthday.getFullYear()};
+    console.log('form444', updatedFormData);
+    // updatePetProfile(updatedFormData);
+    // const arr = [updatedFormData];
+
+    // arr.forEach((item: any) => {
+    //     addPetProfile({
+    //       id: String(petProfile.length + 1),
+    //       name: item.name,
+    //       photo: item.photo,
+    //       species: item.species,
+    //       breed: item.breed,
+    //       gender: item.gender,
+    //       age: item.age,
+    //       locked: item.id === '1' ? false : true,
+    //       relationship: 'friend',
+    //     });
+    //   });
+    // console.log('测试petProfile', petProfile);
+    // console.log('sds', PetProfile);
+    router.push({
+      pathname: '/hatch2/hatch2', 
+      params: {
+        petProfile: updatedFormData
+      }
+    }); // or your main app route
+  };    
 
   return (
     <View style={styles.container}>
@@ -50,7 +81,7 @@ export default function Step4() {
       <Text style={styles.title}>What's birthday?</Text>
       <View style={styles.dropdowncontainer}>
         <TouchableOpacity onPress={() => setShowPicker(true)} style={styles.input}>
-          <Text>{birthday.toDateString()}</Text>
+          <Text style={styles.inputText}>{birthday.toDateString()}</Text>
         </TouchableOpacity>
         {showPicker && (
           <DateTimePicker
@@ -65,7 +96,7 @@ export default function Step4() {
       <Text style={styles.title}>When did arrive home?</Text>
       <View style={styles.dropdowncontainer}>
         <TouchableOpacity onPress={() => setShowArrivePicker(true)} style={styles.input}>
-          <Text>{arrivetime.toDateString()}</Text>
+          <Text style={styles.inputText}>{arrivetime.toDateString()}</Text>
         </TouchableOpacity>
         {showArrivePicker && (
           <DateTimePicker
@@ -78,7 +109,7 @@ export default function Step4() {
       </View>
 
       <TouchableOpacity style={styles.nextButton} onPress={handleSubmit(onSubmit)}>
-        <Text style={styles.buttonText}>Finished!</Text>
+        <Text style={styles.buttonText}>Done!</Text>
       </TouchableOpacity>
     </View>
   );
@@ -124,10 +155,12 @@ const styles = StyleSheet.create({
     borderRadius: 40,
     width: 280,
     height: 70,
-    paddingLeft: 30,
-    fontSize: 20,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  inputText: {
+    fontSize: 20,
+   
   },
   dropdowncontainer: {
     marginTop: 30,
@@ -158,7 +191,7 @@ const styles = StyleSheet.create({
     color: '#715A44',
   },
   nextButton: {
-    marginTop: 10,
+    marginTop: 120,
     height: 50,
     width: 250,
     borderRadius: 40,

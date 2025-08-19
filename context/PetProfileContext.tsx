@@ -5,16 +5,13 @@ export interface PetProfile {
   id: string;
   name: string;
   photo: string;
-  color: string;
   species: string;
   breed: string;
   gender: string;
-  spayed: string;
-  weight: string;
-  birthday: string;
-  arrivetime: string;
+  age: string;
   locked: boolean;
   relationship: string;
+  description: string;
   // Add other fields as needed
 }
 
@@ -36,37 +33,33 @@ const testPet: PetProfile = {
     id: '1',
     name: 'daidai',
     photo: 'https://mhvvbxrdztgnaxtusobx.supabase.co/storage/v1/object/public/pet-photos/1748747766897.png',
-    color: 'black',
     species: 'dog',
     breed: 'golden retriever',
     gender: 'male',
-    spayed: 'yes',
-    weight: '10kg',
-    birthday: '2020-01-01',
-    arrivetime: '2020-01-01',
-    locked: false,
+    age: '10',
+    locked: true,
     relationship: 'friend',
+    description: 'daidai is a golden retriever',
   };
+   
 
   const testPet2: PetProfile = {
     id: '2',
     name: 'tiaotiao',
     photo: 'https://mhvvbxrdztgnaxtusobx.supabase.co/storage/v1/object/public/pet-photos/1744760059292.jpg',
-    color: 'black',
     species: 'cat',
     breed: 'persian',
     gender: 'female',
-    spayed: 'yes',
-    weight: '5kg',
-    birthday: '2020-01-01',
-    arrivetime: '2020-01-01',
+    age: '10',
     locked: true,
     relationship: 'friend',
+    description: 'tiaotiao is a persian cat',
   };
+  
 
 // Provider component
 export const PetProfileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [petProfile, setPetProfile] = useState<PetProfile[]>([testPet, testPet2]);
+  const [petProfile, setPetProfile] = useState<PetProfile[]>([]);
 
   const addPetProfile = (pet: PetProfile) => setPetProfile((prev) => [...prev, pet]);
   const resetPetProfile = () => setPetProfile([]);
@@ -82,6 +75,7 @@ export const PetProfileProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const removePetProfile = (id: string) => {
     setPetProfile(prev => prev.filter(pet => pet.id !== id));
   };
+  
 
   return (
     <PetProfileContext.Provider value={{ petProfile, setPetProfile, addPetProfile, resetPetProfile, updatePetProfile, removePetProfile }}>

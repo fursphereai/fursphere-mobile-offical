@@ -16,102 +16,158 @@ import {
 
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
+import { useUser } from '@/context/UserContext';
+import { supabase } from '../utils/supabaseClient';
 
 export default function AIChatScreen( ) {
-  const [chat, setChat] = useState([]);
+  const params = useLocalSearchParams();
+  const pet = JSON.parse(params.pet as string);
+  
+
+  const [messages, setMessages] = useState<any[]>([]);
+  const [input, setInput] = useState('');
+  const flatListRef = useRef<FlatList>(null);
+  const { user } = useUser();
+  const [isFirstTime, setIsFirstTime] = useState(true);
   // save & load chat
   const saveChat = async (petId: string, messages: any) => {
-    await AsyncStorage.setItem(`chat_${petId}`, JSON.stringify(messages));
-    console.log('saved chat');
+    const userId = user?.id || "demo-user";
+    // await AsyncStorage.setItem(`chat_${petId}`, JSON.stringify(messages));
+    // console.log('saved chat');
+    // const res = await fetch('http://localhost:3001/chat/save', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify({ messages: messages, userId, petId }),
+    //   });
+    // const summary =  await res.json();
+    // console.log('summary', summary);
+
+    await supabase
+    .from('conversations')
+    .update({ messages: messages, updated_at: new Date() })
+    .eq('user_id', userId)
+    .eq('pet_id_int', petId);
+   
+
+    // const { data, error } = await supabase
+    // .from('conversations')
+    // .update({ summary: summary, updated_at: new Date() })
+    // .eq('user_id', userId)
+    // .eq('pet_id_int', petId);
+    // if (error) {
+    //   console.error('Error saving summary to Supabase:', error);
+    // }
+    console.log('saved chat to supabase');
   };
 
-  // get chat
+
   const getChat = async (petId: string) => {
-    const chat = await AsyncStorage.getItem(`chat_${petId}`);
-    return chat ? JSON.parse(chat) : [];
+    
+    const { data, error } = await supabase
+    .from('conversations')
+    .select('messages, summary')
+    .eq('pet_id_int', petId)
+    .eq('user_id', user?.id)
+    .single();
+
+
+    if (error) {
+      console.error('Error fetching conversation:', error);
+    } else if (data) {
+      const messages = data.messages; // Array of chat messages
+      const memory = data.summary;    // The summary/conclusion (memory)
+      // Use messages and memory as needed
+      return { messages, memory };
+    }
+  };
+
+  const hello = async (petId: string, petDescription: string, userId: string) => {
+    try {
+      const res = await fetch('http://localhost:3001/hello', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pet_description: pet.description, userId: user?.id, petId: pet.id }),
+      });
+      const data = await res.json();
+      console.log('hello frontend', data.hello);
+      setMessages(prev => [
+        ...prev,
+        { id: Date.now() + 1, text: data.hello, sender: "bot", createdAt: new Date() }
+      ]);
+    } catch (error) {
+      console.error('Error sending message hello:', error);
+    }
+  };
+
+  const memoryhello = async (memory: string, petId: string, petDescription: string, userId: string) => {
+    try {
+      const res = await fetch('http://localhost:3001/memoryhello', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ memory: memory, pet_description: petDescription, userId: userId, petId: petId }),
+      });
+      const data = await res.json();
+      console.log('memoryhello frontend', data.memoryhello);
+      setMessages(prev => [
+        ...prev,
+        { id: Date.now() + 1, text: data.memoryhello, sender: "bot", createdAt: new Date() }
+      ]);
+    } catch (error) {
+      console.error('Error sending message memoryhello:', error);
+    }
   };
 
   useEffect(() => {
     const fetchChat = async () => {
       const chatData = await getChat(pet.id);
-      setMessages(chatData);
-      console.log('chat', chatData);
+      setMessages(chatData?.messages || []);
+      if (chatData?.messages.length == 0 && chatData?.memory == null) {
+        hello(pet.id, pet.description, user?.id || '');
+      } else if (chatData?.messages.length == 0 && chatData?.memory != null) {
+        memoryhello(chatData?.memory, pet.id, pet.description, user?.id || '');
+      }
     };
     fetchChat();
+
   }, []);
 
-  // save & load chat
 
-  //
-  const params = useLocalSearchParams();
-  const pet = JSON.parse(params.pet as string);
 
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      text: `Hello! ${pet.name} How can I help you?`,
-      sender: "bot",
-      createdAt: new Date(),
-    },
-    ...chat,
-  ]);
-  const [input, setInput] = useState('');
-  const flatListRef = useRef<FlatList>(null);
-
-  // const sendMessage = () => {
-  //   if (!input.trim()) return;
-  //   const newMessage = {
-  //     id: Date.now(),
-  //     text: input,
-  //     sender: "user",
-  //     createdAt: new Date(),
-  //   };
-  //   setMessages(prev => [...prev, newMessage]);
-  //   setInput('');
-
-  //   // Simulate bot reply
-  //   setTimeout(() => {
-  //     setMessages(prev => [
-  //       ...prev,
-  //       {
-  //         id: Date.now() + 1,
-  //         text: "This is a mock AI reply.",
-  //         sender: "bot",
-  //         createdAt: new Date(),
-  //       },
-  //     ]);
-  //     flatListRef.current?.scrollToEnd({ animated: true });
-  //   }, 800);
-  // };
 
   const sendMessage = async (input: string) => {
-    // Add user message to local state
+
     setMessages(prev => [...prev, { id: Date.now(), text: input, sender: "user", createdAt: new Date() }]);
-    console.log('messages', messages);
-    // Prepare messages for backend
     const formattedMessages = messages.map(m => ({
       role: m.sender === "user" ? "user" : "bot",
       content: m.text,
     }));
-    console.log('formattedMessages', formattedMessages);
-  
-    // Add the new user message
+
+    console.log('messages', messages);
+
+    const petId = pet.id;
+    console.log('petId', petId);
+    console.log('formattedMessages 用户发送1', formattedMessages);
+
+    
+
     formattedMessages.push({ role: "user", content: input });
+    console.log('formattedMessages 用户发送2', formattedMessages);
   
     // Use a unique userId (from auth, or fallback to device id)
-    // const userId = user?.id || "demo-user";
-    // console.log('userId', userId);
+    const userId = user?.id || "demo-user";
+    
   
-    const userId = "demo-user";
+    // const userId = user?.name || "demo-user";
     // Call your backend
     try {
       const res = await fetch('http://localhost:3001/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: formattedMessages, userId }),
+      body: JSON.stringify({ messages: formattedMessages, userId, petId, pet_description: pet.description, relationship: pet.relationship }),
       });
-      console.log('res', res);
       const data = await res.json();
+      console.log('data 后端', data);
       setMessages(prev => [
         ...prev,
         { id: Date.now() + 1, text: data.reply, sender: "bot", createdAt: new Date() }
@@ -123,6 +179,7 @@ export default function AIChatScreen( ) {
    
   };
 
+
   const renderItem = ({ item }: { item: any }) => (
     <View
       style={[
@@ -133,7 +190,6 @@ export default function AIChatScreen( ) {
       <Text style={styles.messageText}>{item.text}</Text>
     </View>
   );
-  console.log('messages', messages);
 
   return (
   <View style={styles.chatContainer}>
@@ -144,14 +200,15 @@ export default function AIChatScreen( ) {
       <TouchableOpacity
         style={styles.backButton}
         onPress={() => {
-          router.back();
+          // router.push({ pathname: '/(tabs)'});
+          router.replace('/(tabs)'); 
           saveChat(pet.id, messages);
         }}
       >
-        <Image
-          source={require('../../assets/aichat/headerback.png')}
-          resizeMode='contain'
-          style={styles.icon}
+        <Ionicons
+          name="chevron-back"
+          size={28}
+          color="#27355D"
         />
 
       </TouchableOpacity>
@@ -169,7 +226,6 @@ export default function AIChatScreen( ) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={80}
     >
-
       
         <View style={{ flex: 1 }}>
           <FlatList
@@ -182,12 +238,17 @@ export default function AIChatScreen( ) {
             onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
           />
           <View style={styles.inputBar}>
+            <Image source={require('../../assets/aichat/chat-micro.png')} style={styles.microIcon} />
+            <Image source={require('../../assets/aichat/chat-camera.png')} style={styles.cameraIcon} />
             <TextInput
               style={styles.input}
               value={input}
               onChangeText={setInput}
-              placeholder="Type a message..."
-              onSubmitEditing={() => sendMessage(input)}
+              placeholder={`Message ${pet.name}...`}
+              onSubmitEditing={() => {
+                sendMessage(input);
+                setInput('');
+              }}
               returnKeyType="send"
             />
             {/* <TouchableOpacity style={styles.sendButton} onPress={sendMessage}>
@@ -205,7 +266,7 @@ const styles = StyleSheet.create({
 
   headerContainer: {
     width: '100%',
-    height: 150,
+    height: 120,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
@@ -214,19 +275,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   petImage: {
-    width: 80,
-    height: 80,
+    width: 55,
+    height: 55,
     borderWidth: 3,
-    borderRadius: 40,
+    borderRadius: 27.5,
     borderColor: '#4B367B',
     position: 'absolute',
-    left: 290,
+    left: 320,
     top: 60,
   },
   backButton: {
     position: 'absolute',
     left: 20,
-    top: 100,
+    color: '#27355D',
+    top: 75,
   },
   icon: {
     height: 25,
@@ -234,11 +296,11 @@ const styles = StyleSheet.create({
   },
   headerText: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#715A44',
+    fontWeight: '400',
+    color: '#101828',
     position: 'absolute',
     alignSelf: 'center',
-    top: 100,
+    top: 75,
   },
   chatContainer: {
     flex: 1,
@@ -298,12 +360,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     fontSize: 16,
-    height: 50,
+    height: 40,
     marginTop: -40,
     marginRight: 10,
-    marginLeft: 10,
+    marginLeft: 30,
     borderWidth: 1,
     borderColor: '#B1B0AE',
+  },
+  microIcon: {
+    width: 30,
+    height: 30,
+    marginTop: -40,
+    marginLeft: 10,
+  },
+  cameraIcon: {
+    width: 30,
+    height: 30,
+    marginTop: -40,
+    marginLeft: 20,
   },
   sendButton: {
     backgroundColor: '#5676CF',

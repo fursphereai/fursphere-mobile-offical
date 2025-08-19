@@ -1,8 +1,10 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePetProfile } from '../../context/PetProfileContext';
+import { useUser } from '@/context/UserContext';
+import { supabase } from '../utils/supabaseClient';
 
 function hexToRgba(hex: string, alpha: number) {
   let r = 0, g = 0, b = 0;
@@ -22,8 +24,60 @@ export default function HomeScreen() {
   const router = useRouter();
   const { petProfile, addPetProfile, resetPetProfile, updatePetProfile, removePetProfile } = usePetProfile();
   const [manageMode, setManageMode] = useState(false);
-
+  const { user, setUser , logout} = useUser();
   const { updatedPet } = useLocalSearchParams();
+
+  useEffect(() => {
+    if (!user) {
+      console.log('user not found, back to login', user);
+      router.replace('/(auth)/login');
+    }
+  }, [user]);
+
+  // useEffect(() => {
+  //   if (!user) {
+  //     router.replace('/mbti/part1');
+  //   }
+  // }, [user]);
+
+  const removePetProfileFromSupabase = async (petId: string) => {
+
+    try {
+      const deletePromises = [
+        // Delete from user_pets
+        supabase
+          .from('user_pets')
+          .delete()
+          .eq('pet_id', petId)
+          .eq('email', user?.email),
+        
+        // Delete from conversations
+        supabase
+          .from('conversations')
+          .delete()
+          .eq('pet_id_int', petId)
+          .eq('user_id', user?.id),
+        
+        // Remove from local state (wrap in Promise)
+        Promise.resolve(removePetProfile(petId))
+      ];
+    
+      const results = await Promise.all(deletePromises);
+      
+      console.log('All deletions completed successfully');
+      console.log('user_pets result:', results[0]);
+      console.log('conversations result:', results[1]);
+      
+    } catch (error) {
+      console.error('One or more deletions failed:', error);
+      // Handle the error - maybe show a message to user
+    }
+
+
+  };
+
+
+
 
   useEffect(() => {
     if (updatedPet) {
@@ -33,75 +87,11 @@ export default function HomeScreen() {
   }, [updatedPet]);
 
 
-
-  // If you need userId, you can get it like this:
-  // const { userId } = useContext(userContext);
-  
-
   const renderItem = (pet: any) => {
     const size = Math.floor(Math.random() * 100) + 120;
-    console.log('pet', pet);
-  
-    return (
-      pet.locked ? (
-          <TouchableOpacity
-          key={pet.id}
-          style={{
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            backgroundColor: 'rgba(255,255,255,0.01)', 
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1,
-            shadowColor: '#FFC542',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.5,
-            shadowRadius: 8,
-            elevation: 8, 
-          }}
-          onPress={() => router.push({ pathname: '/hatch/hatch', params: { pet: JSON.stringify(pet) } })}
-          activeOpacity={0.7}
-         >
-           {manageMode && (
-          <TouchableOpacity
-            style={{
-              position: 'absolute',
-              width: 30,
-              height: 30,
-              top: 20,
-              right: 20,
-              zIndex: 2,
-              justifyContent: 'center',
-              alignItems: 'center',
-              backgroundColor: 'rgba(255,0,0,0.8)',
-              borderRadius: 15,
-          
-            }}
-            onPress={() => {
-              removePetProfile(pet.id);
-            }}
-          >
-            <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 20 }}>✕</Text>
-          </TouchableOpacity>
-        )}
 
-        <Image
-          source={require('../../assets/pet-egg/locked-yellow.png')}
-          style={{
-            width: size , // Larger than the circle
-            height: size,
-            position: 'absolute',
-            zIndex: 0,
-          }}
-          resizeMode="contain"
-         />
-          <View style={styles.lockedlabelContainer}>
-            <Text style={styles.petName}>{pet.name}</Text>
-          </View>
-        </TouchableOpacity>
-      
-      ) : (
+    return (
+      pet.locked != true ? (
       <TouchableOpacity
         key={pet.id}
         onPress={() => router.push({ pathname: '/aichat/aichat', params: { pet: JSON.stringify(pet) } })}
@@ -123,7 +113,7 @@ export default function HomeScreen() {
           
             }}
             onPress={() => {
-              removePetProfile(pet.id);
+              removePetProfileFromSupabase(pet.id);
             }}
           >
             <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 20 }}>✕</Text>
@@ -140,15 +130,75 @@ export default function HomeScreen() {
           </View>
         </View>
       </TouchableOpacity>
-    ));
+    ): (
+      <TouchableOpacity
+      key={pet.id}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: 'rgba(255,255,255,0.01)', 
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1,
+        shadowColor: '#FFC542',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.5,
+        shadowRadius: 8,
+        elevation: 8, 
+      }}
+      onPress={() => router.push({ pathname: '/hatch/hatch', params: { pet: JSON.stringify(pet) } })}
+      activeOpacity={0.7}
+     >
+       {manageMode && (
+      <TouchableOpacity
+        style={{
+          position: 'absolute',
+          width: 30,
+          height: 30,
+          top: 20,
+          right: 20,
+          zIndex: 2,
+          justifyContent: 'center',
+          alignItems: 'center',
+          backgroundColor: 'rgba(255,0,0,0.8)',
+          borderRadius: 15,
+      
+        }}
+        onPress={() => {
+          removePetProfile(pet.id);
+        }}
+      >
+        <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 20 }}>✕</Text>
+      </TouchableOpacity>
+    )}
+
+    <Image
+      source={require('../../assets/pet-egg/locked-yellow.png')}
+      style={{
+        width: size , // Larger than the circle
+        height: size,
+        position: 'absolute',
+        zIndex: 0,
+      }}
+      resizeMode="contain"
+     />
+      <View style={styles.lockedlabelContainer}>
+        <Text style={styles.petName}>{pet.name}</Text>
+      </View>
+    </TouchableOpacity>
+  
+  )
+  );
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.titleContainer}>
         <Text style={styles.title}>My Pets</Text>
+        {/* <TouchableOpacity onPress={() => logout()}> */}
          <TouchableOpacity onPress={() => setManageMode(!manageMode)}>
-            <Text style={{ fontSize: 16, color: '#27355D', fontWeight: 'bold', marginRight: 30 }}>
+            <Text style={{ fontSize: 16, color: '#27355D', fontWeight: '700', marginRight: 30, marginTop: 5 }}>
               {manageMode ? 'Done' : 'Manage'}
             </Text>
          </TouchableOpacity>
@@ -158,7 +208,7 @@ export default function HomeScreen() {
         {petProfile && petProfile.map(renderItem)}
         <TouchableOpacity
           style={styles.addButton}
-          onPress={() => router.push('/mbti/part1/page1')}
+          onPress={() => router.push('/pet-form/step0')}
         >
           <Ionicons name="add" size={50}  color="white" />
         </TouchableOpacity>
@@ -171,16 +221,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingTop: 20,
-
     paddingBottom: 0,
     backgroundColor: '#FFFDF9',
   },
   titleContainer: {
-    marginTop: 45,
-    marginBottom: 20,
+    marginTop: 50,
+    marginBottom: 0,
     borderBottomWidth: 1,
     borderBottomColor: '#C9C9C9',
-    height: 50,
+    height: 60,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -188,15 +237,18 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '600',
-    color: '#27355D',
+    fontWeight: '700',
+    color: '#1C1C1C',
     marginLeft: 30,
+    fontFamily: 'Inter',
+   
   },
   petsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
+
   
   },
   petItem: {
@@ -208,7 +260,6 @@ const styles = StyleSheet.create({
   petImage: {
     width: 120,
     height: 120,
-    borderWidth: 3,
     borderRadius: 60,
     marginBottom: 5,
 

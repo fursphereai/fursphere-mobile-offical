@@ -1,13 +1,15 @@
 import { StyleSheet, Button, Image, Text, View, TextInput, TouchableOpacity, Alert, Easing, Animated, useWindowDimensions } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState, useEffect, useContext, useRef } from 'react';
-import { makeRedirectUri } from 'expo-auth-session';
+
 import { useRouter } from 'expo-router';
 import { sendLoginCode, verifyLoginCode } from '../utils/supabaseAuth';
 import { useUser } from '../../context/UserContext';
 import { usePetProfile } from '@/context/PetProfileContext';
-WebBrowser.maybeCompleteAuthSession();
 
+import { MaterialIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+WebBrowser.maybeCompleteAuthSession();
 
 
 export default function LoginScreen() {
@@ -15,15 +17,14 @@ export default function LoginScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-
-
   const { width, height } = useWindowDimensions();
   const translateY = useRef(new Animated.Value(-100)).current; // Start above the screen
   const scale = useRef(new Animated.Value(1)).current;    
   const imageOpacity = useRef(new Animated.Value(0)).current;
   const imageOpacity2 = useRef(new Animated.Value(0)).current;
   const [showInput, setShowInput] = useState(false);
-  const { petProfile } = usePetProfile();
+  const { petProfile, setPetProfile, addPetProfile } = usePetProfile();
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => {
     // Drop the ball
@@ -58,6 +59,13 @@ export default function LoginScreen() {
       });
   }, []);
 
+  // useEffect(() => {
+  //     console.log('user', user);
+  //     router.push('/mbti/questions/question1');
+  //     console.log('user', user);
+    
+  // }, []);
+
 
   const inputOpacity = useRef(new Animated.Value(0)).current;
 
@@ -82,20 +90,26 @@ export default function LoginScreen() {
         return;
       }
 
-      try {
-        await verifyLoginCode(email, code);
-        setUser({ id: email, name: email });
-        console.log('User set:', user);
-        if (petProfile.length === 0) {
-          router.push('/pet-form/step0');
-        } else {
-          Alert.alert('Success', 'You are now logged in!');
-          router.push('/(tabs)');
-        }
-      } catch (error) {
-        Alert.alert('Error', error instanceof Error ? error.message : 'Invalid code');
-      }
-    };
+    try {
+    const data = await verifyLoginCode(email, code);
+ 
+    
+    setUser({ id: data.user?.id || '', name: email, email: email });
+    router.push('/loading/loading');
+   
+    console.log('user', user);
+    
+    } catch (error) {
+    Alert.alert('Error', error instanceof Error ? error.message : 'Invalid code');
+    } 
+  };
+
+  useEffect(() => {
+    if (user) {
+      console.log('User is set, navigating to (tabs)');
+      router.push('/(tabs)');
+    }
+  }, [user]);
 
   const handleSendCode = async () => {
     if (!email) {
@@ -104,6 +118,7 @@ export default function LoginScreen() {
     }
     try {
       await sendLoginCode(email);
+      
 
       Alert.alert('Success', 'Check your email for the login code!');
     } catch (error) {
@@ -113,6 +128,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
+      
        <Animated.View
         style={[
           styles.ball,
@@ -123,7 +139,9 @@ export default function LoginScreen() {
             ],
           },
         ]}
+        
       />
+      
       <Animated.Image
         source={require('../../assets/login/login.png')} // or { uri: '...' }
         style={[
@@ -134,7 +152,13 @@ export default function LoginScreen() {
         <Animated.Text
         style={[styles.logintitle, { opacity: imageOpacity2 }]}
         >
-        Welcome to Fursphere!
+        Welcome to 
+        <Text style={{ fontFamily: 'Ubuntu', fontSize: 24, fontWeight: '600', color: '#5777D0' }}> Fursphere</Text>
+        </Animated.Text>
+        <Animated.Text
+        style={[styles.logintitle2, { opacity: imageOpacity2 }]}
+        >
+       a planet just for pets!
         </Animated.Text>
        <Animated.Image
         source={require('../../assets/login/login-logo.png')} // or { uri: '...' }
@@ -177,7 +201,7 @@ export default function LoginScreen() {
     {showInput && (
     <Animated.View style={{ opacity: inputOpacity }}>
 
-      <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
+      <TouchableOpacity style={styles.loginButton}>
         <Text style={styles.loginButtonText}>Login & get started!</Text>
       </TouchableOpacity> 
 
@@ -192,14 +216,15 @@ export default function LoginScreen() {
         textContentType="emailAddress"
         returnKeyType="next"
       />
-      <View style={styles.sendcodecontainer}>
-      <TouchableOpacity
+   
+     
+    <View style={styles.sendcodecontainer}>
+    <TouchableOpacity
         style={styles.sendbutton}
         onPress={handleSendCode}
     >
         <Text style={styles.sendbuttontext}>Send Code</Text>
     </TouchableOpacity>
-
       <TextInput
         style={styles.passwordinput}
         placeholder="Enter 6-digit code"
@@ -209,7 +234,13 @@ export default function LoginScreen() {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      </View>
+    </View>
+
+    <TouchableOpacity style={styles.loginButton2} onPress={handleLogin}>
+      <Text style={styles.loginButtonText2}>Login</Text>
+      <MaterialIcons name="arrow-forward-ios" size={20} color="white" style={{ marginLeft: 5 }} />
+    </TouchableOpacity>
+   
 
       
      
@@ -229,16 +260,16 @@ const styles = StyleSheet.create({
   },
   ball: {
     position: 'absolute',
-    top: 250,
+    top: 300,
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: '#4A6CF7',// Use a gradient lib or just a color
+    backgroundColor: '#384E97',// Use a gradient lib or just a color
     // backgroundColor: '#4A6CF7', // fallback solid color
   },
   image: {
     position: 'absolute',
-    top: 250, // Adjust as needed
+    top: 300, // Adjust as needed
     width: 500, // Adjust as needed
     height: 200, // Adjust as needed
     alignSelf: 'center',
@@ -247,7 +278,7 @@ const styles = StyleSheet.create({
   },
   imagelogo: {
     position: 'absolute',
-    top: 100, // Adjust as needed
+    top: 120, // Adjust as needed
     width: 80, // Adjust as needed
     height: 80, // Adjust as needed
     alignSelf: 'center',
@@ -272,24 +303,38 @@ const styles = StyleSheet.create({
 
   logintitle: {
     position: 'absolute',
-    top: 200, // Adjust as needed
+    top: 220, // Adjust as needed
     width: '100%', // Adjust as needed
     height: 100, // Adjust as needed
+    fontFamily: 'Ubuntu',
     fontSize: 24,
-    fontWeight: '500',
-    color: 'black',
+    fontWeight: '600',
+    color: '#101828',
+    textAlign: 'center',
+    // backgroundColor: 'red',
+    resizeMode: 'contain',
+  },
+  logintitle2: {
+    position: 'absolute',
+    top: 260, // Adjust as needed
+    width: '100%', // Adjust as needed
+    height: 100, // Adjust as needed
+    fontFamily: 'Inter',
+    fontSize: 14,
+    fontWeight: '400',
+    color: '#27355D',
     textAlign: 'center',
     // backgroundColor: 'red',
     resizeMode: 'contain',
   },
   logintext: {
     position: 'absolute',
-    top: 700, // Adjust as needed
+    top: 700, // Adjust as needed\\
     width: '100%', // Adjust as needed
     height: 100, // Adjust as needed
-    fontSize: 14,
-    fontWeight: '500',
-    color: 'white',
+    fontSize: 16,
+    fontWeight: '400',
+    color: '#F5F5F5',
     textAlign: 'center',
     // backgroundColor: 'red',
     resizeMode: 'contain',
@@ -300,61 +345,82 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   emailinput: {
-    marginTop: 500,
+    top: 100,
     width: 350,
-    height: 40,
+    height: 45,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 15,
     marginVertical: 10,
-    borderRadius: 20,
-    borderColor: '#DDD',
-    borderWidth: 1,
-  },
-  passwordinput: {
-    width: 240,
-    height: 40,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 15,
-    marginVertical: 10,
-    borderRadius: 20,
-    borderColor: '#DDD',
+    borderRadius: 22.5,
+    borderColor: '#27355D',
     borderWidth: 1,
   },
   sendcodecontainer: {
+    position: 'absolute',
+    top: 160,
+    left: 0,
+    alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     width: 350,
-  
   },
-  sendbutton: {
-    width: 100,
-    height: 40,
+  passwordinput: {
+    width: 230,
+    height: 45,
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 15,
     marginVertical: 10,
-    borderRadius: 20,
-    backgroundColor: 'blue',
-    justifyContent: 'center',
+    borderRadius: 22.5,
+    borderColor: '#27355D',
+    borderWidth: 1,
+    
+  },
+  sendbutton: {
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    width: 110,
+    height: 45,
+    backgroundColor: '#5777D0',
+    borderRadius: 22.5,
   },
   sendbuttontext: {
     color: 'white',
     fontSize: 14,
     fontWeight: '500',
-    width: '120%',
+    width: '100%',
+    textAlign: 'center',
   },
   loginButton: {
     position: 'absolute',
-    top: 440,
+    marginTop: 50,
     width: 350,
     height: 50,
-    backgroundColor: '#5676CF',
+    fontSize: 16,
+    fontFamily: 'Ubuntu',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 30,
 
   },
   loginButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  loginButton2: {
+    position: 'absolute',
+    marginTop: 300,
+    width: 350,
+    height: 45,
+    fontSize: 16,
+    fontFamily: 'Ubuntu',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexDirection: 'row',
+
+
+  },
+  loginButtonText2: {
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: 'bold',

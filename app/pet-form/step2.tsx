@@ -4,13 +4,15 @@ import { useForm } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
 import FontAwesomeIcon from 'react-native-vector-icons/FontAwesome';
 import RNPickerSelect from 'react-native-picker-select';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePetProfile } from '../../context/PetProfileContext';
 
 export default function Step2() {
   const router = useRouter();
   // const { updatePetProfile } = usePetProfile();
-
+  const { formData } = useLocalSearchParams();
+  const parsedFormData = formData ? JSON.parse(formData as string) : {};
+  
   const { control, handleSubmit } = useForm();
   const [name, setName] = useState('');
   const [species, setSpecies] = useState('');
@@ -18,7 +20,85 @@ export default function Step2() {
 
   const onSubmit = () => {
     // updatePetProfile({ name, species, breed });
-    router.push('/pet-form/step3');
+    const updatedFormData = { ...parsedFormData, name: name, species: species, breed: breed };
+    console.log('测试updatedFormData', updatedFormData);
+    router.push({
+      pathname: '/pet-form/step3',
+      params: {
+        formData: JSON.stringify(updatedFormData)
+      }
+    });
+  };
+
+  const speciesOptions = [
+    { label: 'Dog', value: 'Dog' },
+    { label: 'Cat', value: 'Cat' },
+    { label: 'Fish', value: 'Fish' },
+    { label: 'Bird', value: 'Bird' },
+    { label: 'Reptile', value: 'Reptile' },
+  ];
+  
+  const breedOptions = {
+    Dog: [
+      { label: 'Golden Retriever', value: 'Golden Retriever' },
+      { label: 'Labrador Retriever', value: 'Labrador Retriever' },
+      { label: 'German Shepherd', value: 'German Shepherd' },
+      { label: 'Bulldog', value: 'Bulldog' },
+      { label: 'Poodle', value: 'Poodle' },
+      { label: 'Beagle', value: 'Beagle' },
+      { label: 'Dachshund', value: 'Dachshund' },
+      { label: 'Shih Tzu', value: 'Shih Tzu' },
+      { label: 'Chihuahua', value: 'Chihuahua' },
+      { label: 'Siberian Husky', value: 'Siberian Husky' },
+    ],
+    Cat: [
+      { label: 'Siamese', value: 'Siamese' },
+      { label: 'British Shorthair', value: 'British Shorthair' },
+      { label: 'Maine Coon', value: 'Maine Coon' },
+      { label: 'Persian', value: 'Persian' },
+      { label: 'Ragdoll', value: 'Ragdoll' },
+      { label: 'Bengal', value: 'Bengal' },
+      { label: 'Sphynx', value: 'Sphynx' },
+      { label: 'Abyssinian', value: 'Abyssinian' },
+      { label: 'Russian Blue', value: 'Russian Blue' },
+      { label: 'Scottish Fold', value: 'Scottish Fold' },
+    ],
+    Fish: [
+      { label: 'Goldfish', value: 'Goldfish' },
+      { label: 'Betta', value: 'Betta' },
+      { label: 'Guppy', value: 'Guppy' },
+      { label: 'Tetra', value: 'Tetra' },
+      { label: 'Angelfish', value: 'Angelfish' },
+      { label: 'Cichlid', value: 'Cichlid' },
+      { label: 'Molly', value: 'Molly' },
+      { label: 'Platy', value: 'Platy' },
+      { label: 'Swordtail', value: 'Swordtail' },
+      { label: 'Danio', value: 'Danio' },
+    ],
+    Bird: [
+      { label: 'Parakeet', value: 'Parakeet' },
+      { label: 'Cockatiel', value: 'Cockatiel' },
+      { label: 'Canary', value: 'Canary' },
+      { label: 'Finch', value: 'Finch' },
+      { label: 'Lovebird', value: 'Lovebird' },
+      { label: 'Cockatoo', value: 'Cockatoo' },
+      { label: 'Macaw', value: 'Macaw' },
+      { label: 'African Grey', value: 'African Grey' },
+      { label: 'Budgie', value: 'Budgie' },
+      { label: 'Conure', value: 'Conure' },
+    ],
+    Reptile: [
+      { label: 'Bearded Dragon', value: 'Bearded Dragon' },
+      { label: 'Leopard Gecko', value: 'Leopard Gecko' },
+      { label: 'Ball Python', value: 'Ball Python' },
+      { label: 'Corn Snake', value: 'Corn Snake' },
+      { label: 'Crested Gecko', value: 'Crested Gecko' },
+      { label: 'Turtle', value: 'Turtle' },
+      { label: 'Tortoise', value: 'Tortoise' },
+      { label: 'Iguana', value: 'Iguana' },
+      { label: 'Chameleon', value: 'Chameleon' },
+      { label: 'Anole', value: 'Anole' },
+    ],
   };
 
   return (
@@ -45,13 +125,7 @@ export default function Step2() {
         <RNPickerSelect
           placeholder={{ label: "Select", value: null }}
           onValueChange={setSpecies}
-          items={[
-            { label: 'Dog', value: 'Dog' },
-            { label: 'Cat', value: 'Cat' },
-            { label: 'Fish', value: 'Fish' },
-            { label: 'Bird', value: 'Bird' },
-            { label: 'Reptile', value: 'Reptile' },
-          ]}
+          items={speciesOptions}
           style={pickerSelectStyles}
           Icon={() => (
             <FontAwesomeIcon
@@ -69,13 +143,7 @@ export default function Step2() {
         <RNPickerSelect
           placeholder={{ label: "Select", value: null }}
           onValueChange={setBreed}
-          items={[
-            { label: 'Siamese', value: 'Siamese' },
-            { label: 'British Shorthair', value: 'British Shorthair' },
-            { label: 'Maine Coon', value: 'Maine Coon' },
-            { label: 'Persian', value: 'Persian' },
-            { label: 'Ragdoll', value: 'Ragdoll' },
-          ]}
+          items={species ? breedOptions[species as keyof typeof breedOptions] : []}
           style={pickerSelectStyles}
           Icon={() => (
             <FontAwesomeIcon

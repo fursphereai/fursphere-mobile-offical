@@ -3,15 +3,35 @@ import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, TextInput 
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePetProfile } from '../../context/PetProfileContext';
+import { supabase } from '../utils/supabaseClient';
+import { useUser } from '../../context/UserContext';
 
-
-
+export const options = {
+  title: "My Custom Title",
+  headerStyle: { backgroundColor: "#5777D0" },
+  headerTintColor: "#fff", // color for back button and title
+  headerTitleAlign: "center",
+  // You can add more options here
+};
 export default function HatchScreen() {
   const router = useRouter();
+
   const { pet } = useLocalSearchParams();
   const petData = JSON.parse(pet as string);
-  const [relationship, setRelationship] = useState(petData.relationship);
+
+  const [relationship, setRelationship] = useState(" ");
   const [updatedPet, setUpdatedPet] = useState(petData);
+
+  const { updatePetProfile} = usePetProfile();
+
+  const onSubmit = async () => {
+
+    const updatedFormData = { ...petData, relationship: relationship, locked: petData.id == 1 ? false : true,};
+    updatePetProfile(updatedFormData);
+    console.log('updatedtest1', updatedFormData);
+    router.push({pathname: '/loading3/loading3', params: { updatedPet: JSON.stringify(updatedFormData) }});
+    console.log('updatedtest2');
+  }; 
 
 
 
@@ -62,13 +82,9 @@ export default function HatchScreen() {
           value={relationship}
           onChangeText={setRelationship}
         />
-         <Text style = {styles.title2}>Tap Hatch, and let a part of {petData.name} stay with you—forever. 🐾</Text>
+         <Text style = {styles.title4}>Tap Hatch, and let a part of {petData.name} stay with you—forever. 🐾</Text>
          <TouchableOpacity style = {styles.hatchButton} 
-           onPress={() => {
-          const updatedPet = { ...petData, locked: false, relationship: relationship };
-           router.push({ pathname: '/(tabs)',
-            params: { updatedPet: JSON.stringify(updatedPet) } });
-           }}>
+           onPress={onSubmit}>
           <Text style = {styles.hatchButtonText}>Hatch</Text>
           <Ionicons name="chevron-forward" size={24} color="white" />
          </TouchableOpacity>
@@ -87,19 +103,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFDF9',
   },
   title: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '400',
-    color: '#27355D',
+    color: '#232323',
     width: '80%',
     marginTop: 50,
     textAlign: 'center',
   },
   title2: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '400',
-    color: '#27355D',
+    color: '#232323',
     width: '80%',
     marginTop: 30,
+    textAlign: 'center',
+  },
+  title4: {
+    fontSize: 12,
+    fontWeight: '400',
+    color: '#232323',
+    width: '80%',
+    marginTop: 40,
     textAlign: 'center',
   },
   petsContainer: {
@@ -162,18 +186,18 @@ const styles = StyleSheet.create({
     color: '#715A44',
   },
   input: {
-    marginTop: 20,
+    marginTop: 40,
     paddingLeft: 20,
     width: '80%',
-    height: 40,
+    height: 45,
     borderWidth: 1,
     borderColor: '#C9C9C9',
-    borderRadius: 20,
+    borderRadius: 22.5,
   },
   hatchButton: {
     width: 130,
-    height: 40,
-    borderRadius: 40,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#5777D0',
     justifyContent: 'center',
     alignItems: 'center',

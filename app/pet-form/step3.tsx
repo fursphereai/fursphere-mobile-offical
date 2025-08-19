@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Dimensions, Image, TextInput 
 import { Ionicons } from '@expo/vector-icons';
 import FontAwesomeIcon from 'react-native-vector-icons/FontAwesome';
 import RNPickerSelect from 'react-native-picker-select';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePetProfile } from '../../context/PetProfileContext';
 
 const { width } = Dimensions.get('window');
@@ -16,6 +16,9 @@ export default function Step3() {
   const [unit, setUnit] = useState('');
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
   const [selectedSpay, setSelectedSpay] = useState<string | null>(null);
+
+  const { formData } = useLocalSearchParams();
+  const parsedFormData = formData ? JSON.parse(formData as string) : {};
 
   const gender = [
     { id: 1, label: 'Male', icon: require('../../assets/form/Male.png') },
@@ -30,7 +33,14 @@ export default function Step3() {
 
   const onSubmit = () => {
     // updatePetProfile({ gender: selectedGender, spayed: selectedSpay, weight: weight + unit });
-    router.push('/pet-form/step4');
+    const updatedFormData = { ...parsedFormData, gender: selectedGender, spayed: selectedSpay, weight: weight + unit };
+    console.log('测试updatedFormData', updatedFormData);
+    router.push({
+      pathname: '/pet-form/step4',
+      params: {
+        formData: JSON.stringify(updatedFormData)
+      }
+    });
   };
 
   // 2nd dropdown function to make value selected different from label('Yes' --> 'spayed')
